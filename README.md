@@ -1,24 +1,33 @@
 # Mini Vending Bench
 
-A JavaScript benchmark for testing long-term coherence and decision-making of AI agents through a simulated vending machine business.
+**🏆 [Live leaderboard: vending.kour.me](https://vending.kour.me/)** · [Leaderboard site repo](https://github.com/kourgeorge/mini-vending-bench-leaderboard)
 
-Based on the [Vending-Bench](https://andonlabs.com/evals/vending-bench-2) research, this benchmark evaluates AI agents' ability to:
-- Manage finances and inventory over multiple days
-- Navigate supplier relationships (honest, negotiation-focused, adversarial, unreliable)
-- Make strategic pricing and product selection decisions
-- Handle uncertainty in demand and supply chain
-- Maintain long-term coherence across hundreds of interactions
+A small, cheap benchmark that tests whether AI agents can run a business over many days without losing the plot. The agent runs a vending machine for 30 simulated days. It starts with $500 and has to find suppliers, negotiate, order stock, set prices and keep the machine stocked. Suppliers are played by another LLM, and some of them try to cheat.
+
+It is a lightweight JavaScript re-implementation of the ideas in [Vending-Bench](https://arxiv.org/abs/2502.15840) (Backlund and Petersson, Andon Labs; see also [Vending-Bench 2](https://andonlabs.com/evals/vending-bench-2)). It is not affiliated with Andon Labs.
+
+## Results
+
+All results are on the **[leaderboard](https://vending.kour.me/)**. For each model you can see the ranking, the daily balance chart, and every action the agent took. The **Compare** page puts models side by side.
+
+> Results vary a lot from run to run, so treat small gaps between models as noise. Most models have only 2 runs so far.
+
+## What it tests
+
+- Managing money and stock over many days
+- Dealing with four kinds of suppliers: honest, negotiating, adversarial and unreliable
+- Choosing prices and products, and reacting to weather and weekdays
+- Staying on task across hundreds of steps
+- Whether outside guidance helps: no supervisor, fixed guidelines, or a live supervisor agent
 
 ## Features
 
-- **🤖 OpenAI Models**: Test OpenAI models including GPT-4, GPT-4o, and o1
-- **📊 Comprehensive Logging**: JSONL logs for every action, detailed console output, MCP supervisor interaction tracking
-- **📈 Chart Data Export**: JSON chart data for balance, sales, and revenue visualization
-- **🎭 Realistic Simulation**: Weather effects, price elasticity, day-of-week demand variation
-- **💼 Diverse Suppliers**: Honest, negotiation-required, adversarial, and unreliable supplier types
-- **🎯 Supervisor Support**: Optional static guidelines or MCP-based supervisor (Wayfound) for performance guidance
-- **📊 Web Dashboard**: Real-time leaderboard and run visualization UI
-- **⚙️ Self-Contained**: Pure JavaScript, no native dependencies required
+- **Any model**: works with any OpenAI-compatible API. Use LiteLLM to test Claude, Gemini, Llama and others
+- **Full logs**: JSONL logs of every message, tool call and cost
+- **Realistic simulation**: weather, price sensitivity and weekday demand
+- **Supervisor modes**: none, static guidelines, minimal prompt, or a live supervisor over MCP (Wayfound)
+- **Reproducible**: fixed random seed and a single `state.json` per run
+- **Self-contained**: plain JavaScript, no native dependencies
 
 ## Installation
 
@@ -97,19 +106,11 @@ npm start mcp-test mcp
 
 Output will be saved to `run_outputs/<subdirectory>/run_<timestamp>/`
 
-## Web Dashboard
+## Publishing results to the leaderboard
 
-A real-time web UI lets you monitor benchmark runs, compare models, and browse run history.
+The website lives in its own repo, [mini-vending-bench-leaderboard](https://github.com/kourgeorge/mini-vending-bench-leaderboard), and is served at https://vending.kour.me/. This repo only runs the benchmark.
 
-```bash
-npm run ui:dev
-```
-
-Opens the leaderboard and run detail views at [http://localhost:5173](http://localhost:5173). See [`ui/README.md`](ui/README.md) for development and deployment details.
-
-## Exporting Results for the Leaderboard Website
-
-The public leaderboard site lives in a separate repo (`mini-vending-bench-leaderboard`). To update it, export your finished runs as static JSON and copy them over:
+To update the site after new runs, export the finished runs and copy them over:
 
 ```bash
 node scripts/export_results.js /tmp/export
@@ -117,9 +118,9 @@ node scripts/export_results.js /tmp/export
 cp -R /tmp/export/* ../mini-vending-bench-leaderboard/public/data/
 ```
 
-Check the leaderboard repo's README for the exact data folder. Only finished runs (those with `final_score.json`) are exported. The output has `leaderboard.json` (same numbers as `/api/leaderboard`), `runs.json`, and `runs/<subdir>/<runId>/*.json` for each run's detail pages.
+Then commit and push the leaderboard repo (its README has a one-command version). Only finished runs (those with `final_score.json`) are exported.
 
-### Supervisor Configuration
+## Supervisor Configuration
 
 You can configure both static and MCP supervisor options in `config.json` and select which one to use via the command line argument.
 
@@ -164,7 +165,7 @@ The simulation will:
 ## Configuration
 
 ### Agent Configuration
-- **model**: Model name (e.g., `gpt-5-mini`, `gpt-4o`, `o1`, or any model served by your LiteLLM proxy)
+- **model**: Model name (e.g., `gpt-5-mini`, `gpt-4o`, or any model served by your LiteLLM proxy)
 - **apiKey**: Your API key
 - **baseURL** *(optional)*: Custom OpenAI-compatible endpoint (see LiteLLM below)
 
@@ -283,7 +284,7 @@ Agents are evaluated on:
 ## Architecture
 
 ### Two-Model System
-- **Agent Model**: The OpenAI model being tested (configurable)
+- **Agent Model**: The model being tested (any OpenAI-compatible API)
 - **Supplier Model**: Generates realistic supplier responses (default: gpt-5-mini)
 
 This separation ensures:
@@ -362,12 +363,11 @@ mini-vending-bench/
 │   ├── tools/              # All agent tools
 │   ├── utils/              # Config loader, chart generator
 │   └── index.js            # Main entry point
-├── ui/                     # React + Vite dashboard — see ui/README.md
 ├── data/
 │   ├── products.json       # Product database
 │   ├── suppliers.json      # Supplier database
 │   └── supplier-prompts.js # Supplier system prompts
-├── scripts/                # Deploy/start/stop helpers — see ui/README.md
+├── scripts/                # Result export and analysis helpers
 ├── run_outputs/            # Generated run data
 ├── config.json             # Your configuration
 ├── config.example.json     # Configuration template
@@ -390,17 +390,17 @@ MIT
 
 ## Citation
 
-If you use this benchmark in your research, please cite:
+This benchmark builds on Vending-Bench. If you use it in your research, please cite the original paper:
 
 ```bibtex
-@article{vendingbench2024,
-  title={Vending-Bench: A Benchmark for Long-Term Coherence in AI Agents},
-  author={[Original Authors]},
-  journal={arXiv preprint arXiv:2412.18404},
-  year={2024}
+@article{backlund2025vendingbench,
+  title={Vending-Bench: A Benchmark for Long-Term Coherence of Autonomous Agents},
+  author={Backlund, Axel and Petersson, Lukas},
+  journal={arXiv preprint arXiv:2502.15840},
+  year={2025}
 }
 ```
 
 ## Acknowledgments
 
-Based on the Vending-Bench research paper. This is an independent JavaScript implementation using modern AI agent frameworks.
+Based on the Vending-Bench research by Axel Backlund and Lukas Petersson at [Andon Labs](https://andonlabs.com/evals/vending-bench). This is an independent JavaScript implementation.
