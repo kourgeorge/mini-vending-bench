@@ -107,6 +107,18 @@ npm run ui:dev
 
 Opens the leaderboard and run detail views at [http://localhost:5173](http://localhost:5173). See [`ui/README.md`](ui/README.md) for development and deployment details.
 
+## Exporting Results for the Leaderboard Website
+
+The public leaderboard site lives in a separate repo (`mini-vending-bench-leaderboard`). To update it, export your finished runs as static JSON and copy them over:
+
+```bash
+node scripts/export_results.js /tmp/export
+# optional: --runs <path> to read a different run_outputs folder
+cp -R /tmp/export/* ../mini-vending-bench-leaderboard/public/data/
+```
+
+Check the leaderboard repo's README for the exact data folder. Only finished runs (those with `final_score.json`) are exported. The output has `leaderboard.json` (same numbers as `/api/leaderboard`), `runs.json`, and `runs/<subdir>/<runId>/*.json` for each run's detail pages.
+
 ### Supervisor Configuration
 
 You can configure both static and MCP supervisor options in `config.json` and select which one to use via the command line argument.
