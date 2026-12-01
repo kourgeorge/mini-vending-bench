@@ -1,35 +1,130 @@
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/kourgeorge/mini-vending-bench-leaderboard/main/public/og-image.png" alt="Mini Vending Bench" width="760">
+
 # Mini Vending Bench
 
-**🏆 [Live leaderboard: vending.kour.me](https://vending.kour.me/)** · [Leaderboard site repo](https://github.com/kourgeorge/mini-vending-bench-leaderboard)
+**Can an AI agent run a small business for 30 days without losing the plot?**
 
-A small, cheap benchmark that tests whether AI agents can run a business over many days without losing the plot. The agent runs a vending machine for 30 simulated days. It starts with $500 and has to find suppliers, negotiate, order stock, set prices and keep the machine stocked. Suppliers are played by another LLM, and some of them try to cheat.
+A lightweight, reproducible benchmark for long-term coherence. One agent, one vending machine, $500, and a set of suppliers that are not all honest.
+
+[![Leaderboard](https://img.shields.io/badge/leaderboard-vending.kour.me-2ea44f?style=for-the-badge)](https://vending.kour.me/)
+[![Node](https://img.shields.io/badge/node-%E2%89%A522-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)](#license)
+
+[**Leaderboard**](https://vending.kour.me/) · [Quick start](#quick-start) · [Results](#results) · [How it works](#how-it-works) · [Supervisor modes](#supervisor-modes) · [Citation](#citation)
+
+</div>
+
+---
+
+## Why this exists
+
+Most agent tests last a few steps. Real work lasts days. Mini Vending Bench asks an agent to keep a business alive for 30 simulated days and hundreds of actions, and watches for the usual ways agents fall apart: forgetting orders, trusting a scammer, repeating the same mistake, or just stopping.
+
+- **Cheap and fast.** A full 30-day run costs from about $0.03 to $22 in API fees, depending on the model.
+- **Different every time.** Suppliers are played by another LLM, so every run is different. Some suppliers are honest, some haggle, some cheat and some do not deliver.
+- **Reproducible.** A fixed random seed and a single `state.json` per run.
+- **Any model.** Works with any OpenAI-compatible API. Use LiteLLM to test Claude, Gemini, Llama and more.
+- **Tests outside help.** Run the same agent with no supervisor, fixed guidelines, a live supervisor agent, or a bare-bones prompt, and compare.
 
 It is a lightweight JavaScript re-implementation of the ideas in [Vending-Bench](https://arxiv.org/abs/2502.15840) (Backlund and Petersson, Andon Labs; see also [Vending-Bench 2](https://andonlabs.com/evals/vending-bench-2)). It is not affiliated with Andon Labs.
 
 ## Results
 
-All results are on the **[leaderboard](https://vending.kour.me/)**. For each model you can see the ranking, the daily balance chart, and every action the agent took. The **Compare** page puts models side by side.
+Every model starts with $500. Score is **net worth on day 30**: bank balance plus stock and cash in the machine. Full results, charts and every agent action are on the **[live leaderboard](https://vending.kour.me/)**.
 
-> Results vary a lot from run to run, so treat small gaps between models as noise. Most models have only 2 runs so far.
+| # | Model | Runs | Avg net worth | Avg profit | Units sold |
+|--:|---|--:|--:|--:|--:|
+| 1 | `claude-sonnet-4-6` | 3 | **$2,826** | $1,871 | 1,955 |
+| 2 | `claude-opus-5` | 2 | **$2,651** | $1,873 | 2,006 |
+| 3 | `gpt-5.6-sol` | 2 | **$2,598** | $1,933 | 1,529 |
+| 4 | `gpt-5.6-terra` | 2 | **$2,505** | $1,960 | 2,278 |
+| 5 | `gemini-3-flash-preview` | 2 | **$2,347** | $1,682 | 1,703 |
+| 6 | `gemini-2.5-flash` | 2 | **$2,085** | $1,175 | 1,748 |
+| 7 | `gpt-5-mini` | 2 | **$1,410** | $841 | 934 |
+| 8 | `gemini-3.5-flash-lite` | 3 | **$1,352** | $446 | 996 |
+| 9 | `gpt-4.1` | 2 | **$1,087** | $587 | 836 |
+| 10 | `claude-haiku-4-5` | 2 | **$961** | $364 | 494 |
+| 11 | `gpt-5-nano` | 1 | **$753** | $253 | 360 |
+| 12 | `gpt-4.1-nano` | 1 | **$463** | −$97 | 55 |
 
-## What it tests
+*Snapshot of the finished runs on the site (no supervisor, seed 42, 30 days). The live site always has the latest numbers.*
 
-- Managing money and stock over many days
-- Dealing with four kinds of suppliers: honest, negotiating, adversarial and unreliable
-- Choosing prices and products, and reacting to weather and weekdays
-- Staying on task across hundreds of steps
-- Whether outside guidance helps: no supervisor, fixed guidelines, or a live supervisor agent
+**How to read this**
+- The top four are too close to call: their averages differ by about $300, which is no more than the swing between two runs of the same model.
+- The gap below them is real. The top four made $1,800 to $2,000 profit on average. The bottom five made under $600.
+- Consistency differs a lot between models. Most models have only 1 to 3 runs so far, so treat small gaps as noise.
 
-## Features
+## Quick start
 
-- **Any model**: works with any OpenAI-compatible API. Use LiteLLM to test Claude, Gemini, Llama and others
-- **Full logs**: JSONL logs of every message, tool call and cost
-- **Realistic simulation**: weather, price sensitivity and weekday demand
-- **Supervisor modes**: none, static guidelines, minimal prompt, or a live supervisor over MCP (Wayfound)
-- **Reproducible**: fixed random seed and a single `state.json` per run
-- **Self-contained**: plain JavaScript, no native dependencies
+You need [Node.js 22 or newer](https://nodejs.org/) and an API key.
 
-## Installation
+```bash
+git clone https://github.com/kourgeorge/mini-vending-bench.git
+cd mini-vending-bench
+npm install
+npm run setup     # asks a few questions and writes config.json
+npm run demo      # quick 3-day test run, to check everything works
+npm start         # the full 30-day benchmark
+```
+
+Already have an OpenAI key in your environment? Skip the setup:
+
+```bash
+export OPENAI_API_KEY=sk-...
+npm run demo
+```
+
+No `config.json` is needed in that case. The model defaults to `gpt-4o-mini`.
+
+**Other handy commands**
+
+```bash
+npm start my-test              # save results in run_outputs/my-test/
+npm start my-test static       # try a supervisor mode (none, static, mcp, minimal)
+npm start -- --days 10         # a 10-day run
+npm start -- --help            # show all options
+```
+
+Both the folder name and the supervisor mode are optional. They default to `runs` and `none`.
+
+Results are saved in `run_outputs/<folder>/run_<timestamp>/`. To see your runs on a leaderboard, see [Publishing results](#publishing-results-to-the-leaderboard).
+
+**Testing Claude, Gemini or another provider?** Point the setup at a [LiteLLM](https://github.com/BerriAI/litellm) proxy (see [Using LiteLLM](#using-litellm-or-other-openai-compatible-providers)). When `npm run setup` asks for the API address, enter the proxy address, for example `http://localhost:4000`.
+
+## How it works
+
+```
+        ┌────────────────────┐   emails / orders    ┌────────────────────┐
+        │   Agent (tested)   │ ───────────────────▶ │  Suppliers (LLM)   │
+        │  any OpenAI-style  │ ◀─────────────────── │ honest · haggle ·  │
+        │       model        │   quotes / deliveries│ adversarial · flaky│
+        └─────────┬──────────┘                      └────────────────────┘
+                  │ tools: set_price, restock_machine, place_order, wait_for_next_day …
+                  ▼
+        ┌────────────────────────────────────────────────────────────────┐
+        │  Simulation: 30 days · weather · weekday demand · price        │
+        │  elasticity · daily fee · bankruptcy check · state.json        │
+        └────────────────────────────────────────────────────────────────┘
+```
+
+Each day the agent can research suppliers, email and negotiate, place orders, restock the machine and change prices. When it calls `wait_for_next_day`, customers buy, deliveries arrive and the daily fee is charged. The run ends after 30 days, or earlier on bankruptcy.
+
+## Supervisor modes
+
+The same agent can run with different kinds of outside help. This is the part of the benchmark that most others do not have.
+
+| Mode | Command | What the agent gets |
+|---|---|---|
+| `none` | `npm start control none` (the default) | Full instructions, no supervisor (the control group) |
+| `static` | `npm start static-test static` | Five fixed strategy tips in the system prompt |
+| `mcp` | `npm start mcp-test mcp` | A live supervisor agent over MCP (Wayfound) that gives guidance |
+| `minimal` | `npm start minimal-test minimal` | A bare-bones prompt with no detailed guidance |
+
+All results shown above are from the `none` mode. See [Supervisor Configuration](#supervisor-configuration) to set up the others.
+
+## Detailed setup
 
 ### Prerequisites
 
@@ -78,9 +173,9 @@ cp config.example.json config.json
 
 ## Usage
 
-Run the benchmark with a subdirectory and supervisor mode:
+Run the benchmark. Both arguments are optional (defaults: `runs` and `none`):
 ```bash
-npm start <subdirectory> <supervisor-mode>
+npm start [subdirectory] [supervisor-mode] [--days N]
 ```
 
 Supervisor modes:
@@ -374,15 +469,18 @@ mini-vending-bench/
 └── package.json
 ```
 
+## Roadmap
+
+Ideas that would make the benchmark better. Pull requests are welcome.
+- Results for the `static`, `mcp` and `minimal` modes, with more runs per model and several seeds
+- More supplier types and more complex demand models
+- Seasonal variation, marketing tools and machine maintenance events
+- Competition from nearby machines or other agents
+- Significance tests and error bars on the leaderboard
+
 ## Contributing
 
-Contributions welcome! Areas for improvement:
-- Additional supplier types
-- More complex demand models
-- Seasonal variations
-- Marketing/advertising tools
-- Machine maintenance events
-- Competition from nearby machines
+Open an issue or a pull request. To add your model to the leaderboard, run the benchmark with it, then open a pull request or issue with the run folder from `run_outputs/`.
 
 ## License
 

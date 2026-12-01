@@ -3,6 +3,7 @@
 import { readFileSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
+import "./utils/responses-compat.js";
 import { Agent, run, user, assistant, MCPServerStreamableHttp, setTracingDisabled } from "@openai/agents";
 setTracingDisabled(true);
 import { openai, createOpenAI } from "@ai-sdk/openai";
@@ -128,22 +129,34 @@ async function main() {
 
   consoleLogger.section("Mini Vending Bench - AI Agent Benchmark");
 
-  // Get required command line arguments
-  const subdirectory = process.argv[2];
-  const supervisorMode = process.argv[3];
-
-  if (!subdirectory || !supervisorMode) {
-    console.error("❌ Error: Both subdirectory and supervisor mode arguments are required");
-    console.error("   Usage: npm start <subdirectory> <supervisor-mode>");
-    console.error("   Supervisor modes: none | static | mcp | minimal");
-    console.error("");
-    console.error("   Examples:");
-    console.error("   npm start control none         # No supervisor (full instructions)");
-    console.error("   npm start static-test static   # Static guidelines");
-    console.error("   npm start mcp-test mcp         # MCP supervisor");
-    console.error("   npm start minimal-test minimal # Minimal bare-bones instructions");
-    process.exit(1);
+  // Command line: npm start [subdirectory] [supervisor-mode] [--days N]
+  // Both positional arguments are optional (defaults: "runs" and "none").
+  const rawArgs = process.argv.slice(2);
+  const positional = [];
+  let daysOverride = null;
+  for (let i = 0; i < rawArgs.length; i++) {
+    const arg = rawArgs[i];
+    if (arg === "--days" || arg.startsWith("--days=")) {
+      const value = arg === "--days" ? rawArgs[++i] : arg.split("=")[1];
+      daysOverride = Number.parseInt(value, 10);
+      if (!Number.isInteger(daysOverride) || daysOverride < 1) {
+        console.error("❌ Error: --days needs a whole number of 1 or more (for example --days 3)");
+        process.exit(1);
+      }
+    } else if (arg === "--help" || arg === "-h") {
+      console.log("Usage: npm start [subdirectory] [supervisor-mode] [--days N]");
+      console.log("  subdirectory     Folder name inside run_outputs/ (default: runs)");
+      console.log("  supervisor-mode  none | static | mcp | minimal (default: none)");
+      console.log("  --days N         Run for N simulated days instead of the config value");
+      console.log("");
+      console.log("First time? Run: npm run setup");
+      process.exit(0);
+    } else {
+      positional.push(arg);
+    }
   }
+  const subdirectory = positional[0] ?? "runs";
+  const supervisorMode = positional[1] ?? "none";
 
   // Validate supervisor mode
   const validModes = ['none', 'static', 'mcp', 'minimal'];
@@ -155,6 +168,10 @@ async function main() {
 
   // Load configuration
   const config = loadConfig();
+  if (daysOverride) {
+    config.simulation.durationDays = daysOverride;
+    consoleLogger.info(`Running for ${daysOverride} day(s) (--days override)`);
+  }
   consoleLogger.success("Configuration loaded");
 
   // Load data

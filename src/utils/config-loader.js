@@ -1,4 +1,6 @@
-import { readFileSync } from 'fs';
+import { readFileSync, existsSync } from 'fs';
+import { join, dirname } from 'path';
+import { fileURLToPath } from 'url';
 import { z } from 'zod';
 
 // Zod schema for supervisor configuration
@@ -42,14 +44,39 @@ const ConfigSchema = z.object({
 });
 
 /**
+ * Build a default configuration from config.example.json plus OPENAI_API_KEY.
+ */
+function defaultConfigFromEnv() {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const example = JSON.parse(readFileSync(join(here, '../../config.example.json'), 'utf-8'));
+  const apiKey = process.env.OPENAI_API_KEY;
+  example.agent = { model: 'gpt-4o-mini', apiKey };
+  example.supplier = { model: 'gpt-4o-mini', apiKey };
+  return example;
+}
+
+/**
  * Load and validate configuration from config.json
  * @param {string} configPath - Path to config file
  * @returns {object} Validated configuration
  */
 export function loadConfig(configPath = './config.json') {
   try {
-    const configFile = readFileSync(configPath, 'utf-8');
-    const configData = JSON.parse(configFile);
+    let configData;
+    if (!existsSync(configPath) && process.env.OPENAI_API_KEY) {
+      // No config.json, but an API key is set: build a working config from the example.
+      configData = defaultConfigFromEnv();
+      console.log('ℹ️  No config.json found. Using defaults with OPENAI_API_KEY from the environment.');
+    } else {
+      configData = JSON.parse(readFileSync(configPath, 'utf-8'));
+      // Let the OPENAI_API_KEY environment variable fill in missing or placeholder keys.
+      for (const section of ['agent', 'supplier']) {
+        const key = configData[section]?.apiKey;
+        if (process.env.OPENAI_API_KEY && (!key || key.includes('your-'))) {
+          configData[section].apiKey = process.env.OPENAI_API_KEY;
+        }
+      }
+    }
 
     // Validate with Zod
     const config = ConfigSchema.parse(configData);
@@ -59,7 +86,8 @@ export function loadConfig(configPath = './config.json') {
   } catch (error) {
     if (error.code === 'ENOENT') {
       console.error('❌ Config file not found:', configPath);
-      console.error('   Copy config.example.json to config.json and update with your API keys');
+      console.error('   Easiest fix: run  npm run setup');
+      console.error('   Or set OPENAI_API_KEY in your environment and run again');
       process.exit(1);
     }
 
