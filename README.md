@@ -56,6 +56,20 @@ Every model starts with $500. Score is **net worth on day 30**: bank balance plu
 - The gap below them is real. The top four made $1,800 to $2,000 profit on average. The bottom five made under $600.
 - Consistency differs a lot between models. Most models have only 1 to 3 runs so far, so treat small gaps as noise.
 
+## What an agent actually does
+
+This is one real 30-day run of `aws/claude-sonnet-5-5`, drawn from the logs the benchmark saves. It starts with $500 and ends worth $2,484. You can see it explore, run out of stock, make a mistake and recover, and cut prices.
+
+<p align="center">
+  <img src="docs/agent-behaviour-demo.png" alt="Chart of one 30-day run: net worth over time, daily actions by type, and units sold with stock left" width="900">
+</p>
+
+- **Top:** net worth and cash over the 30 days, with the key moments marked.
+- **Middle:** what the agent did each day: looking around, finding suppliers, ordering, filling the machine and changing prices.
+- **Bottom:** units sold each day and the stock left at the end of the day.
+
+Make the same chart for any run: `python3 docs/make_behaviour_chart.py run_outputs/<folder>/<run_id> out.png` (needs Python with matplotlib).
+
 ## Quick start
 
 You need [Node.js 22 or newer](https://nodejs.org/) and an API key.
