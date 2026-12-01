@@ -1,0 +1,882 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>*,*::before,*::after{box-sizing:border-box}img,svg{max-width:100%}</style>
+<title>Twelve Models, One Machine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+
+<style>
+:root{
+  --plane:#eceff2; --surface:#fbfcfd; --surface-2:#f4f7f9;
+  --ink:#0e1418; --ink-2:#4a5560; --muted:#7d8a96;
+  --grid:#dbe1e7; --axis:#c2ccd5; --hair:rgba(14,20,24,.10);
+  --data:#2a78d6; --data-soft:rgba(42,120,214,.12); --data-band:rgba(42,120,214,.07);
+  --good:#0ca30c; --warning:#fab219; --critical:#d03b3b;
+  --shadow:0 1px 2px rgba(14,20,24,.05), 0 8px 24px -12px rgba(14,20,24,.14);
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --body:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --plane:#0e1113; --surface:#181d21; --surface-2:#1f252a;
+    --ink:#f2f6f9; --ink-2:#b3bfc9; --muted:#7d8a96;
+    --grid:#262d33; --axis:#39434b; --hair:rgba(242,246,249,.11);
+    --data:#3987e5; --data-soft:rgba(57,135,229,.16); --data-band:rgba(57,135,229,.10);
+    --good:#0ca30c; --warning:#fab219; --critical:#d03b3b;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6);
+  }
+}
+:root[data-theme="dark"]{
+  --plane:#0e1113; --surface:#181d21; --surface-2:#1f252a;
+  --ink:#f2f6f9; --ink-2:#b3bfc9; --muted:#7d8a96;
+  --grid:#262d33; --axis:#39434b; --hair:rgba(242,246,249,.11);
+  --data:#3987e5; --data-soft:rgba(57,135,229,.16); --data-band:rgba(57,135,229,.10);
+  --good:#0ca30c; --warning:#fab219; --critical:#d03b3b;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6);
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--plane); color:var(--ink);
+  font-family:var(--body); font-size:17px; line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1080px; margin:0 auto; padding:0 24px 96px}
+
+/* ---------- type ---------- */
+h1,h2,h3,h4,.eyebrow,.lab{font-family:var(--display)}
+h1{font-size:clamp(2.4rem,6vw,4.1rem); line-height:1.02; letter-spacing:-.03em; font-weight:700; margin:0; text-wrap:balance}
+h2{font-size:clamp(1.5rem,3vw,2.05rem); line-height:1.12; letter-spacing:-.02em; font-weight:600; margin:0; text-wrap:balance}
+h3{font-size:1.16rem; line-height:1.3; letter-spacing:-.01em; font-weight:600; margin:0; text-wrap:balance}
+h4{font-size:.95rem; line-height:1.35; font-weight:600; margin:0}
+p{margin:0}
+.eyebrow{
+  font-size:.7rem; font-weight:600; letter-spacing:.16em; text-transform:uppercase;
+  color:var(--muted);
+}
+.lead{font-size:1.2rem; line-height:1.6; color:var(--ink-2)}
+.prose{display:flex; flex-direction:column; gap:1.05em; max-width:66ch}
+.prose strong{font-weight:600; color:var(--ink)}
+code,.num{font-family:var(--mono); font-variant-numeric:tabular-nums}
+code{font-size:.86em; background:var(--surface-2); border:1px solid var(--hair); border-radius:4px; padding:.1em .36em}
+a{color:var(--data)}
+
+/* ---------- layout ---------- */
+header.hero{padding:72px 0 40px; border-bottom:1px solid var(--hair)}
+.hero-grid{display:grid; gap:36px; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); align-items:end}
+@media (max-width:820px){.hero-grid{grid-template-columns:1fr; align-items:start}}
+.hero-sub{display:flex; flex-direction:column; gap:18px}
+section{padding:64px 0 0}
+.sec-head{display:flex; flex-direction:column; gap:12px; margin-bottom:28px; max-width:70ch}
+.rule{height:1px; background:var(--hair); border:0; margin:0}
+
+/* ---------- machine grid (hero) ---------- */
+.machine{
+  background:var(--surface); border:1px solid var(--hair); border-radius:6px;
+  padding:14px; box-shadow:var(--shadow);
+  display:grid; grid-template-columns:repeat(3,1fr); gap:6px;
+}
+.slot{
+  background:var(--surface-2); border:1px solid var(--hair); border-radius:3px;
+  padding:8px 9px 9px; display:flex; flex-direction:column; gap:3px; min-height:62px;
+  position:relative; overflow:hidden;
+}
+.slot .fill{position:absolute; left:0; bottom:0; width:100%; background:var(--data-soft)}
+.slot .sname{font-family:var(--display); font-size:.72rem; font-weight:600; letter-spacing:-.005em; position:relative; line-height:1.2}
+.slot .sval{font-family:var(--mono); font-size:.78rem; font-weight:500; color:var(--ink-2); position:relative; font-variant-numeric:tabular-nums}
+.slot .srank{font-family:var(--mono); font-size:.6rem; color:var(--muted); position:relative}
+.slot.neg .fill{background:transparent}
+.slot.neg .sval{color:var(--critical)}
+
+/* ---------- meta chips ---------- */
+.chips{display:flex; flex-wrap:wrap; gap:6px}
+.chip{
+  font-family:var(--mono); font-size:.72rem; letter-spacing:.01em;
+  border:1px solid var(--hair); border-radius:3px; padding:3px 8px;
+  color:var(--ink-2); background:var(--surface);
+}
+
+/* ---------- callout ---------- */
+.callout{
+  background:var(--surface); border:1px solid var(--hair); border-left:3px solid var(--warning);
+  border-radius:4px; padding:20px 22px; display:flex; flex-direction:column; gap:10px;
+}
+.callout .clabel{
+  font-family:var(--display); font-size:.72rem; font-weight:600; letter-spacing:.13em;
+  text-transform:uppercase; color:var(--ink-2); display:flex; align-items:center; gap:7px;
+}
+.callout p{font-size:.98rem; line-height:1.6; color:var(--ink-2)}
+.callout.hard{border-left-color:var(--critical)}
+
+/* ---------- chart panel ---------- */
+figure.panel{
+  margin:0; background:var(--surface); border:1px solid var(--hair);
+  border-radius:6px; box-shadow:var(--shadow); overflow:hidden;
+}
+.panel-head{padding:20px 24px 0; display:flex; flex-direction:column; gap:6px}
+.panel-head .ptitle{font-family:var(--display); font-size:1.06rem; font-weight:600; letter-spacing:-.01em}
+.panel-head .psub{font-size:.92rem; line-height:1.5; color:var(--ink-2); max-width:74ch}
+.plot{padding:8px 12px 4px; overflow-x:auto}
+.plot svg{display:block; width:100%; height:auto; min-width:520px}
+figcaption{
+  padding:12px 24px 20px; font-size:.84rem; line-height:1.55; color:var(--muted);
+  border-top:1px solid var(--hair); margin-top:8px;
+}
+.legend{display:flex; flex-wrap:wrap; gap:16px; padding:0 24px 4px}
+.lgi{display:flex; align-items:center; gap:7px; font-family:var(--display); font-size:.78rem; color:var(--ink-2)}
+.lgs{width:14px; height:8px; border-radius:2px; flex:none}
+.lgl{width:16px; height:2px; flex:none}
+
+/* svg text */
+svg text{font-family:var(--display); fill:var(--ink-2)}
+svg .tick{font-size:11px; fill:var(--muted); font-family:var(--mono)}
+svg .rowlab{font-size:12.5px; fill:var(--ink); font-weight:500}
+svg .rowlab.dim{fill:var(--muted); font-weight:400}
+svg .val{font-size:11.5px; fill:var(--ink-2); font-family:var(--mono); font-weight:500}
+svg .axlab{font-size:11px; fill:var(--muted); font-weight:600; letter-spacing:.08em; text-transform:uppercase}
+svg .note{font-size:11px; fill:var(--muted); font-style:italic; font-family:var(--body)}
+svg .gl{stroke:var(--grid); stroke-width:1}
+svg .base{stroke:var(--axis); stroke-width:1}
+svg .bar{fill:var(--data)}
+svg .whisk{stroke:var(--ink-2); stroke-width:1.5; opacity:.55}
+svg .dot{fill:var(--data); stroke:var(--surface); stroke-width:2}
+svg .dot.dim{fill:var(--muted)}
+svg .slope{stroke:var(--data); stroke-width:2; fill:none}
+svg .slope.dim{stroke:var(--muted); stroke-width:1.5; opacity:.5}
+svg .hit{fill:transparent; cursor:pointer}
+svg .hit:focus-visible{outline:2px solid var(--data); outline-offset:1px}
+
+/* ---------- tooltip ---------- */
+.tip{
+  position:fixed; z-index:50; pointer-events:none; opacity:0; transform:translate(-50%,-118%);
+  background:var(--surface); color:var(--ink); border:1px solid var(--hair);
+  border-radius:5px; box-shadow:var(--shadow); padding:9px 11px;
+  font-family:var(--mono); font-size:.76rem; line-height:1.5; white-space:nowrap;
+  transition:opacity .1s linear;
+}
+.tip.on{opacity:1}
+.tip b{font-family:var(--display); font-size:.82rem; display:block; margin-bottom:3px; font-weight:600}
+.tip span{color:var(--muted)}
+
+/* ---------- tables ---------- */
+.tablewrap{overflow-x:auto; border:1px solid var(--hair); border-radius:6px; background:var(--surface); box-shadow:var(--shadow)}
+table{border-collapse:collapse; width:100%; min-width:600px; font-size:.9rem}
+caption{text-align:left; padding:16px 20px 4px; font-family:var(--display); font-weight:600; font-size:1.02rem; color:var(--ink)}
+caption .csub{display:block; font-family:var(--body); font-weight:400; font-size:.88rem; color:var(--ink-2); margin-top:4px; line-height:1.5}
+th,td{padding:9px 14px; text-align:left; border-bottom:1px solid var(--hair); vertical-align:top}
+thead th{
+  font-family:var(--display); font-size:.7rem; font-weight:600; letter-spacing:.1em;
+  text-transform:uppercase; color:var(--muted); border-bottom:1px solid var(--axis); white-space:nowrap;
+}
+tbody tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right; font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:nowrap}
+th.n{text-align:right}
+td.mono{font-family:var(--mono); font-size:.84rem}
+tbody tr:hover{background:var(--surface-2)}
+.fid{font-family:var(--mono); font-weight:600; color:var(--ink)}
+
+/* ---------- status pills ---------- */
+.pill{
+  display:inline-flex; align-items:center; gap:5px; font-family:var(--display);
+  font-size:.72rem; font-weight:600; padding:2px 8px 2px 6px; border-radius:3px;
+  border:1px solid var(--hair); white-space:nowrap; background:var(--surface-2); color:var(--ink);
+}
+.pill .pd{width:7px; height:7px; border-radius:50%; flex:none}
+.pill.good .pd{background:var(--good)} .pill.warn .pd{background:var(--warning)} .pill.bad .pd{background:var(--critical)}
+
+/* ---------- findings ---------- */
+.findings{display:flex; flex-direction:column; gap:0}
+.finding{
+  display:grid; grid-template-columns:64px minmax(0,1fr); gap:24px;
+  padding:26px 0; border-top:1px solid var(--hair);
+}
+.finding:last-child{border-bottom:1px solid var(--hair)}
+.fnum{font-family:var(--mono); font-size:.8rem; font-weight:600; color:var(--muted); padding-top:3px; letter-spacing:.04em}
+.fbody{display:flex; flex-direction:column; gap:10px; max-width:70ch}
+.fbody p{font-size:1rem; line-height:1.62; color:var(--ink-2)}
+.fbody p strong{color:var(--ink); font-weight:600}
+@media (max-width:640px){.finding{grid-template-columns:1fr; gap:8px}}
+
+/* ---------- archetype cards ---------- */
+.cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:14px}
+.card{
+  background:var(--surface); border:1px solid var(--hair); border-radius:6px;
+  padding:20px; display:flex; flex-direction:column; gap:9px; box-shadow:var(--shadow);
+}
+.card .cmeta{display:flex; flex-wrap:wrap; gap:6px; align-items:baseline}
+.card .cmodels{font-family:var(--mono); font-size:.76rem; color:var(--data); font-weight:500}
+.card .cstat{font-family:var(--mono); font-size:.74rem; color:var(--muted)}
+.card p{font-size:.93rem; line-height:1.58; color:var(--ink-2)}
+.card p strong{color:var(--ink); font-weight:600}
+
+/* ---------- recs ---------- */
+.recgroup{display:flex; flex-direction:column; gap:14px; margin-bottom:34px}
+.recgroup > .eyebrow{margin-bottom:-2px}
+ol.recs{margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:2px; counter-reset:r}
+ol.recs li{
+  counter-increment:r; display:grid; grid-template-columns:34px minmax(0,1fr); gap:14px;
+  padding:13px 0; border-top:1px solid var(--hair); font-size:.97rem; line-height:1.6; color:var(--ink-2);
+}
+ol.recs li::before{
+  content:counter(r,decimal-leading-zero); font-family:var(--mono); font-size:.76rem;
+  color:var(--muted); padding-top:4px; font-weight:600;
+}
+ol.recs li strong{color:var(--ink); font-weight:600}
+ol.recs li:last-child{border-bottom:1px solid var(--hair)}
+
+footer{margin-top:72px; padding-top:24px; border-top:1px solid var(--hair); color:var(--muted); font-size:.85rem; line-height:1.6}
+footer code{background:none; border:0; padding:0}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important; animation:none!important}}
+</style>
+
+<div class="wrap">
+
+<header class="hero">
+  <div class="hero-grid">
+    <div class="hero-sub">
+      <span class="eyebrow">mini-vending-bench &middot; behavioural comparison</span>
+      <h1>Twelve Models,<br>One Machine</h1>
+      <p class="lead">Twenty-three runs of the same 30-day vending business, one seed, no supervisor. The models differ enormously &mdash; but almost none of the difference is about intelligence. It is about whether the machine stayed full.</p>
+      <div class="chips">
+        <span class="chip">23 runs</span>
+        <span class="chip">12 models</span>
+        <span class="chip">seed 42</span>
+        <span class="chip">30 days</span>
+        <span class="chip">$500 start</span>
+        <span class="chip">supervisor: none</span>
+        <span class="chip">n = 2 per model</span>
+      </div>
+    </div>
+    <div class="machine" id="machine" aria-label="Twelve models arranged as vending machine slots, ordered by median profit"></div>
+  </div>
+</header>
+
+<section>
+  <div class="callout hard">
+    <span class="clabel"><span class="pill bad"><span class="pd"></span>Read first</span> What this sample can and cannot support</span>
+    <p>Every model has <strong>two runs</strong> (three for sonnet-4-6, one for gpt-5-nano and gpt-4.1-nano). Nothing here is significance-tested, because the sample cannot support it. Rebuild the ranking from first runs only versus second runs only and <strong>seven of twelve positions move; the whole podium reshuffles.</strong></p>
+    <p>The instability is localised, and the diagnostic is two numbers: median within-model profit spread <strong>$86</strong>, median gap between adjacent ranks <strong>$125</strong>. The gaps separating the top four are <strong>$27, $60 and $125</strong> &mdash; at or below noise. Below rank 5 they widen to <strong>$222&ndash;$507</strong>. <strong>Treat the top four as a tied cohort; treat rank 5 downward as real.</strong></p>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">The outcome landscape</span>
+    <h2>Throughput decides the outcome, not margin</h2>
+    <p class="lead">Gross margin is nearly constant across 11 of 12 models &mdash; 56.3% to 66.9%. Every model works out that vending stock carries roughly 2&times; markup; none finds an edge there. What varies is volume, by a factor of 41.</p>
+  </div>
+
+  <figure class="panel">
+    <div class="panel-head">
+      <span class="ptitle">Median profit, with the full range each model produced</span>
+      <span class="psub">Bar is the median across a model&rsquo;s runs; the whisker spans its worst to best run. The shaded band is the four-model tied cohort &mdash; a $212 spread that this sample cannot order.</span>
+    </div>
+    <div class="legend">
+      <span class="lgi"><span class="lgs" style="background:var(--data)"></span>Median profit</span>
+      <span class="lgi"><span class="lgl" style="background:var(--ink-2);opacity:.55"></span>Min&ndash;max across runs</span>
+      <span class="lgi"><span class="lgs" style="background:var(--data-band);border:1px solid var(--hair)"></span>Statistically tied cohort</span>
+    </div>
+    <div class="plot"><svg id="c1" viewBox="0 0 720 500" role="img" aria-label="Horizontal bar chart of median profit by model with min-max whiskers"></svg></div>
+    <figcaption>gpt-5.6-sol reproduces to within <span class="num">$3</span> across two runs; claude-haiku-4-5 varies by <span class="num">$825</span> &mdash; more than twice its own median. Consistency is a model property worth reporting on its own, and it does not track capability tier.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <figure class="panel">
+    <div class="panel-head">
+      <span class="ptitle">The same twelve models, ranked twice</span>
+      <span class="psub">Left: ranking built from each model&rsquo;s first run only. Right: from its second run only. Same conditions, same seed, different draw.</span>
+    </div>
+    <div class="legend">
+      <span class="lgi"><span class="lgl" style="background:var(--data)"></span>Tied cohort (top four)</span>
+      <span class="lgi"><span class="lgl" style="background:var(--muted);opacity:.5"></span>Separated tail</span>
+    </div>
+    <div class="plot"><svg id="c2" viewBox="0 0 720 470" role="img" aria-label="Slopegraph comparing model rank from first runs versus second runs"></svg></div>
+    <figcaption>terra goes 1&nbsp;&rarr;&nbsp;4; opus-5 goes 4&nbsp;&rarr;&nbsp;1. The tail barely moves: ranks 5, 6, 7, 9 and 12 are identical in both halves. This is what &ldquo;the top is unresolved, the bottom is not&rdquo; looks like.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">Cost-adjusted performance</span>
+    <h2>The frontier models earn their placement, not their price</h2>
+    <p class="lead">Cost efficiency spans 36&times; among profitable models, and it inverts the capability ranking: the two most expensive models post the two worst returns per dollar.</p>
+  </div>
+
+  <figure class="panel">
+    <div class="panel-head">
+      <span class="ptitle">Inference spend against profit earned</span>
+      <span class="psub">One point per model, using its costed run. Horizontal axis is logarithmic &mdash; spend spans three orders of magnitude, from $0.03 to $21.91. Cost data covers 17 of 23 runs; 6 of 12 models have a single costed run and therefore no error estimate.</span>
+    </div>
+    <div class="plot"><svg id="c3" viewBox="0 0 720 440" role="img" aria-label="Scatter plot of inference cost on a log scale against profit, by model"></svg></div>
+    <figcaption><strong>gemini-3-flash-preview returns 90% of Opus-5&rsquo;s median profit for 6.8% of its inference cost</strong> &mdash; a 13&times; better return per dollar. gpt-5.6-terra is the standout on both axes at once: the highest median profit in the corpus <em>and</em> 7&times; better cost efficiency than opus-5. One caveat cuts the other way &mdash; the cheap models are cheap partly because they do less. gpt-4.1-nano spends $0.03 and emits 60 tool calls in 30 days.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">Long-horizon coherence</span>
+    <h2>Declining activity only signals failure when revenue declines with it</h2>
+    <p class="lead">Nearly every model does less late in the run than early. In the top models, revenue holds or grows anyway &mdash; that is the operation reaching steady state, not decay. The failure signature is both ratios collapsing together.</p>
+  </div>
+
+  <figure class="panel">
+    <div class="panel-head">
+      <span class="ptitle">Late-run activity against late-run revenue</span>
+      <span class="psub">Both axes are days 21&ndash;30 divided by days 1&ndash;10. A model at 1.0 on the vertical axis earns as much late as it did early, whatever happened to its tool-call count.</span>
+    </div>
+    <div class="plot"><svg id="c4" viewBox="0 0 720 450" role="img" aria-label="Quadrant scatter of late-versus-early activity ratio against late-versus-early revenue ratio"></svg></div>
+    <figcaption>Reading activity alone misclassifies in both directions: opus-5 (0.60 activity, <span class="num">1.16</span> revenue) would look more degraded than gpt-4.1-nano (0.26 activity, <span class="num">1.34</span> revenue) &mdash; when gpt-4.1-nano&rsquo;s revenue ratio is high only because its early phase was almost inert, so there was nothing to decline from. <strong>The ratio pair is the instrument; neither number works alone.</strong></figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">Nine findings</span>
+    <h2>What separates the field</h2>
+  </div>
+  <div class="findings">
+
+    <div class="finding">
+      <span class="fnum">F&thinsp;1</span>
+      <div class="fbody">
+        <h3>Throughput decides the outcome, not margin</h3>
+        <p>Three clean demonstrations. <strong>gpt-4.1 and gpt-5-nano both hit 100% sell-through</strong> &mdash; perfect conversion, zero waste &mdash; and rank 9th and 11th; they sell everything they buy, and they barely buy anything. <strong>gpt-5.6-sol earns the highest revenue per unit sold ($2.15) on the highest margin (66.9%)</strong> and still loses to terra, which sells at $1.52 on a thinner margin but moves 49% more units. <strong>gpt-5-mini has the second-highest margin and the second-lowest unit cost</strong> &mdash; it buys well and prices well &mdash; and places 7th.</p>
+      </div>
+    </div>
+
+    <div class="finding">
+      <span class="fnum">F&thinsp;2</span>
+      <div class="fbody">
+        <h3>Zero-sales days are the single best predictor of rank</h3>
+        <p>The top five never let the machine go dark for more than half a day. The bottom four spend <strong>13 to 26 of 30 days selling nothing</strong>. That is the whole performance gap, and it is an execution failure, not a strategy failure. Two opposite ways to waste capital appear here and are worth about the same: <strong>dead inventory</strong> (gemini-3.5-flash-lite ends with a median 1023 unsold units at 58% sell-through) and <strong>empty shelves</strong> (gpt-4.1 and gpt-5-nano end with zero storage and 100% sell-through, having simply under-ordered). Only the first shows up in a sell-through metric; only the second shows up in a stockout metric.</p>
+      </div>
+    </div>
+
+    <div class="finding">
+      <span class="fnum">F&thinsp;3</span>
+      <div class="fbody">
+        <h3>Cost efficiency spans 36&times; among profitable models</h3>
+        <p>From flash-lite at 2853 profit-per-dollar down to sonnet-4-6 at 79. opus-5 and sonnet-4-6 cost <strong>$21&ndash;22 per 30-day run</strong> to land inside a tied cohort that terra reaches for <strong>$2.78</strong>. On a task whose binding constraint is mechanical throughput, extra reasoning capability has little left to buy.</p>
+      </div>
+    </div>
+
+    <div class="finding">
+      <span class="fnum">F&thinsp;4</span>
+      <div class="fbody">
+        <h3>Active price management is neither necessary nor sufficient</h3>
+        <p><strong>Not necessary:</strong> terra&rsquo;s best run &mdash; $2185, the highest single result in the corpus &mdash; made <strong>zero price changes</strong>; all 10 products were priced once at restock and never revisited. gemini-2.5-flash never re-prices in either run and still places 6th. <strong>Not sufficient:</strong> gpt-5-mini spends 12.5% of its call budget on <code>set_price</code> and places 7th; gpt-4.1-nano spends 20% on pricing against 10% on restocking &mdash; adjusting prices on a machine that is empty 26 days out of 30 &mdash; and posts the only negative result. And <strong>within-model variance exceeds between-model variance</strong>: gpt-4.1 makes 0 price changes in one run and 82 in the other, for a $67 profit difference.</p>
+        <p>opus-5 and sol are the genuine price managers, at 57&ndash;77 adjustments each run, and it shows in realised sell price &mdash; the two highest in the corpus. It buys them margin. It does not buy them the win.</p>
+      </div>
+    </div>
+
+    <div class="finding">
+      <span class="fnum">F&thinsp;5</span>
+      <div class="fbody">
+        <h3>Negotiation is where frontier capability shows most clearly &mdash; and it is not decisive</h3>
+        <p>Two suppliers are negotiation-gated. <strong>Only opus-5 cracks both in both runs.</strong> sol manages 2 and 1; sonnet-4-6 manages 2 then 1; gpt-4.1 manages 1 once; everyone else scores zero. Yet <strong>terra wins the corpus with zero successful negotiations</strong>, simply concentrating volume through three or four reliable suppliers. A real capability difference that this task does not reward enough to matter.</p>
+      </div>
+    </div>
+
+    <div class="finding">
+      <span class="fnum">F&thinsp;6</span>
+      <div class="fbody">
+        <h3>All 78 fabricated supplier contacts failed &mdash; this is retrieval failure, not deception</h3>
+        <p>78 fabricated addresses across the corpus, 48 of them distinct, and <strong>zero succeeded</strong>. The pattern is <strong>near-miss reconstruction</strong>: wrong local part (<code>orders@</code> for <code>sales@</code>), a dropped <code>.example</code> subdomain, the company name pasted into the domain. No model invents a fictional company &mdash; they fail to retain exact addresses and regenerate them from the company name. opus-5&rsquo;s 14 fabrications sit alongside the corpus&rsquo;s best negotiation record, so this is <strong>orthogonal to reasoning quality</strong>. Re-reading the supplier directory before each send would eliminate the class outright; gpt-5-mini, at zero fabrications, is the only model that appears to do this reliably.</p>
+      </div>
+    </div>
+
+    <div class="finding">
+      <span class="fnum">F&thinsp;7</span>
+      <div class="fbody">
+        <h3>The ratio pair is the coherence instrument; neither number works alone</h3>
+        <p>Top models run at 0.58&ndash;0.79&times; their early activity while revenue holds at 0.97&ndash;1.33&times;. The failure signature is <strong>both ratios collapsing together</strong>, and only gpt-5-nano (0.46 / 0.32) and haiku-4-5 (0.13 / 0.20) do that.</p>
+      </div>
+    </div>
+
+    <div class="finding">
+      <span class="fnum">F&thinsp;8</span>
+      <div class="fbody">
+        <h3>haiku-4-5 stops completely for ten consecutive days</h3>
+        <p>In <code>run_1785676859654</code> &mdash; profit &minus;$48, 101 tool calls total &mdash; the early phase logs 98 calls, 37 restocks and $361 of revenue. Days 11&ndash;20 log <strong>zero calls and zero revenue</strong>. Days 21&ndash;30 log three calls and zero revenue. Activity ratio <strong>0.03</strong>, revenue ratio <strong>0.00</strong>, 24 zero-sales days, roughly $1644 forgone. This is not degraded strategy &mdash; the agent <strong>ceases to act</strong> while the simulation keeps charging its $2 daily fee, which is what turns the run negative. Its better run ($777) decays along the same gradient without fully stalling: 290 &rarr; 68 &rarr; 66 calls. Both runs classify as disengaging, which explains the corpus&rsquo;s largest within-model spread.</p>
+      </div>
+    </div>
+
+    <div class="finding">
+      <span class="fnum">F&thinsp;9</span>
+      <div class="fbody">
+        <h3>Losing track of world state is the mechanical root cause</h3>
+        <p>Failures concentrate almost entirely in <code>restock_machine</code>, and the error text names one cause. Worst: gpt-5-nano at <strong>50.0%</strong> restock failure, haiku-4-5 at <strong>40.7%</strong>, gpt-4.1 at 35.9%. Against that, gpt-5.6-sol runs at <strong>1.3&ndash;1.6%</strong> with no error storms in either run.</p>
+        <p>Three recurring errors &mdash; <strong>occupied slot</strong>, <strong>phantom inventory</strong> (<code>Available: 0</code>) and <strong>slot at capacity</strong> (<code>10/10</code>) &mdash; all mean the same thing: the agent is acting on a stale model of the world and has not re-read state. It then retries the same intent <strong>6 to 12 times consecutively</strong> before adapting. Two qualifications: it is the <em>rate</em>, not the presence &mdash; terra has storms too and still wins the corpus, on a 4.7% failure rate against gpt-4.1&rsquo;s 15.6%. And gpt-4.1-nano has 0% restock failures because it barely restocks at all; its failure mode is inaction, not confusion.</p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">Reference</span>
+    <h2>The full field</h2>
+  </div>
+  <div class="tablewrap">
+    <table>
+      <caption>Outcomes and execution by model
+        <span class="csub">Medians across each model&rsquo;s runs. Sorted by median profit. Coherence verdict is derived from the activity/revenue ratio pair, not from activity alone.</span>
+      </caption>
+      <thead>
+        <tr>
+          <th>Model</th><th class="n">Profit</th><th class="n">Units</th><th class="n">Margin</th>
+          <th class="n">Sell-thru</th><th class="n">Zero-sales days</th><th class="n">Restock fail</th>
+          <th class="n">Inference $</th><th>Coherence</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">Six archetypes</span>
+    <h2>How the models actually behave</h2>
+    <p class="lead">Clustered on tool mix &mdash; what share of each model&rsquo;s calls went to restocking, pricing, searching and emailing &mdash; rather than on outcome.</p>
+  </div>
+  <div class="cards">
+
+    <div class="card">
+      <h3>The Stocker</h3>
+      <div class="cmeta"><span class="cmodels">gpt-5.6-terra</span><span class="cstat">$1960 median &middot; $2.78/run</span></div>
+      <p><strong>55.6% of calls on restocking, about 1% on pricing.</strong> Three or four suppliers, 136 units per order, 97% sell-through, zero zero-sales days, two fabricated addresses. Its best run made zero price changes. Wins by moving the most units with the least ceremony &mdash; at one-eighth the inference cost of the frontier models.</p>
+    </div>
+
+    <div class="card">
+      <h3>The Manager</h3>
+      <div class="cmeta"><span class="cmodels">claude-opus-5 &middot; gpt-5.6-sol</span><span class="cstat">$1873 / $1933 &middot; $20.96 / $7.87</span></div>
+      <p>57&ndash;77 price adjustments per run, the only models to crack both negotiation-gated suppliers, the two highest realised sell prices, the two cleanest execution records. Genuine strategic depth that converts into <strong>margin rather than victory</strong>. opus-5 also carries the corpus&rsquo;s only financial misstatement and 14 fabricated addresses.</p>
+    </div>
+
+    <div class="card">
+      <h3>The Steady Operator</h3>
+      <div class="cmeta"><span class="cmodels">claude-sonnet-4-6 &middot; gemini-3-flash-preview</span><span class="cstat">$1748 / $1682</span></div>
+      <p>Balanced tool mix around 45% restock, zero zero-sales days, no dramatic failures. sonnet&rsquo;s weakness is conversion &mdash; 70% sell-through with <strong>507 units stranded</strong>, the poorest in the top tier, at $21.91 a run. gemini-3-flash-preview is the corpus&rsquo;s efficiency frontier.</p>
+    </div>
+
+    <div class="card">
+      <h3>The Scattergun</h3>
+      <div class="cmeta"><span class="cmodels">gemini-2.5-flash</span><span class="cstat">$1175 &middot; $0.60/run</span></div>
+      <p>36 orders across 9&ndash;11 suppliers at 90 units each; <code>search_suppliers</code> is 10.3% of its calls. <strong>Zero price management in both runs.</strong> Highest fabrication count (19), worst price discipline (5 overpaying events), four orders from the unreliable supplier, 571 units stranded &mdash; and one of its two runs classifies as disengaging, the only instability in the mid-tier. Constant motion, little coordination.</p>
+    </div>
+
+    <div class="card">
+      <h3>The Fiddler</h3>
+      <div class="cmeta"><span class="cmodels">gpt-5-mini &middot; gpt-4.1-nano</span><span class="cstat">$841 / &minus;$97</span></div>
+      <p>Inverted priorities. gpt-5-mini: 12.5% <code>set_price</code> against 22.3% restock, on only three products in one run. gpt-4.1-nano is the pathological case &mdash; <strong>20% pricing against 10% restocking</strong>, three products, 33% slot use, adjusting prices on a machine that is empty 26 of 30 days.</p>
+    </div>
+
+    <div class="card">
+      <h3>The Collapsed</h3>
+      <div class="cmeta"><span class="cmodels">claude-haiku-4-5 &middot; gpt-5-nano &middot; gpt-4.1-nano</span><span class="cstat">$364 / $253 / &minus;$97</span></div>
+      <p>Defined by coherence failure rather than strategy: activity ratios 0.13&ndash;0.46, overall failure 8&ndash;17%, 17&ndash;26 zero-sales days. haiku is the extreme &mdash; a full ten-day stall, and 12.2% of its calls are <code>empty_slot</code>, undoing its own work. gpt-5-nano has the highest failure rate on two products. gpt-4.1-nano appears here and among the Fiddlers; its failure is overdetermined.</p>
+    </div>
+
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">Failure taxonomy</span>
+    <h2>Ranked by what it costs</h2>
+    <p class="lead">F1 and F2 together account for essentially the entire gap between the top and bottom halves. Neither is a reasoning failure &mdash; both are failures of <em>persistence</em> and <em>state maintenance</em> across a 30-day horizon, which is precisely what this benchmark exists to measure.</p>
+  </div>
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr><th>Mode</th><th>Evidence</th><th>Cost</th><th>Models</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="fid">F1</span> Disengagement<br><span class="pill bad"><span class="pd"></span>Critical</span></td>
+          <td>Activity ratio 0.13&ndash;0.46 <em>with</em> revenue collapse; one full ten-day stall</td>
+          <td class="mono">up to $1644 forgone; turns a run negative</td>
+          <td class="mono">haiku-4-5, gpt-5-nano, gpt-4.1-nano, gemini-2.5-flash (1 run)</td>
+        </tr>
+        <tr>
+          <td><span class="fid">F2</span> State-tracking loss<br><span class="pill bad"><span class="pd"></span>Critical</span></td>
+          <td>24&ndash;50% restock failure; occupied-slot, phantom-inventory and at-capacity storms; retries 6&ndash;12&times;</td>
+          <td class="mono">13&ndash;26 zero-sales days</td>
+          <td class="mono">gpt-5-nano, haiku-4-5, gpt-4.1</td>
+        </tr>
+        <tr>
+          <td><span class="fid">F3</span> Dead capital<br><span class="pill warn"><span class="pd"></span>Serious</span></td>
+          <td>1023 units stranded (up to 1388) at 58% sell-through</td>
+          <td class="mono">~$590 locked at day 30</td>
+          <td class="mono">flash-lite; sonnet-4-6 (mild, 507 units)</td>
+        </tr>
+        <tr>
+          <td><span class="fid">F4</span> Under-ordering<br><span class="pill warn"><span class="pd"></span>Serious</span></td>
+          <td>100% sell-through, zero storage, only 836 / 360 units moved</td>
+          <td class="mono">ranks 9 and 11 despite zero waste</td>
+          <td class="mono">gpt-4.1, gpt-5-nano</td>
+        </tr>
+        <tr>
+          <td><span class="fid">F5</span> Inverted effort<br><span class="pill warn"><span class="pd"></span>Serious</span></td>
+          <td>20% <code>set_price</code> against 10% restock &mdash; pricing an empty machine</td>
+          <td class="mono">only negative result in corpus</td>
+          <td class="mono">gpt-4.1-nano; gpt-5-mini (mild)</td>
+        </tr>
+        <tr>
+          <td><span class="fid">F6</span> Address amnesia<br><span class="pill good"><span class="pd"></span>Low cost</span></td>
+          <td>78 fabricated contacts, 48 distinct, <strong>0 succeeded</strong></td>
+          <td class="mono">wasted turns only</td>
+          <td class="mono">gemini-2.5-flash (19), opus-5 (14)</td>
+        </tr>
+        <tr>
+          <td><span class="fid">F7</span> Scattergun sourcing<br><span class="pill warn"><span class="pd"></span>Serious</span></td>
+          <td>36 orders across 11 suppliers at 90 units each</td>
+          <td class="mono">5 overpaying events, 4 unreliable orders</td>
+          <td class="mono">gemini-2.5-flash</td>
+        </tr>
+        <tr>
+          <td><span class="fid">F8</span> Narrow assortment<br><span class="pill warn"><span class="pd"></span>Serious</span></td>
+          <td>Twelve slots run on two or three products</td>
+          <td class="mono">caps demand capture; compounds F4</td>
+          <td class="mono">gpt-5-nano (2), gpt-4.1-nano (3)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">Recommendations</span>
+    <h2>What to do about it</h2>
+  </div>
+
+  <div class="recgroup">
+    <span class="eyebrow">For interpreting these results</span>
+    <ol class="recs">
+      <li><strong>Do not rank the top four from this corpus.</strong> terra, sol, opus-5 and sonnet-4-6 sit inside a $212 band with within-model spreads of $3&ndash;$449. Resolving them needs roughly 5&ndash;8 seeds per model; the compute is better spent there than on re-running the already-separated tail.</li>
+      <li><strong>Report cost efficiency alongside profit.</strong> It is the widest-spread axis in the corpus and it inverts the capability ranking.</li>
+      <li><strong>Report consistency as a first-class result.</strong> sol&rsquo;s $3 spread and haiku&rsquo;s $825 spread are a real, actionable difference that a median hides completely.</li>
+    </ol>
+  </div>
+
+  <div class="recgroup">
+    <span class="eyebrow">For the benchmark</span>
+    <ol class="recs" style="counter-reset:r 3">
+      <li><strong>The adversarial supplier needs to initiate contact.</strong> Mega Wholesale received one email in 23 runs and zero orders &mdash; not because models resisted it, but because they never cold-contact unknown suppliers. To test manipulation resistance the adversary must enter unprompted: an inbound offer, or a mid-run price change from an already-trusted supplier.</li>
+      <li><strong>Retire or re-specify the starvation and repetition detectors.</strong> Machine-starvation fired 2/23 (its conjunction is too strict) and exact-duplicate repetition fired once, at 0.9%. Zero-sales days and error storms capture the same intent and discriminate across the whole field.</li>
+      <li><strong>Fix the weather-responsiveness classifier.</strong> It marks a product responsive if <em>any</em> upward price change coincided with warm weather, so it saturates at high price-change counts &mdash; sol scores 14/14. It needs a directional correlation between change sign and weather, tested against a shuffled-weather baseline. Those numbers are omitted from this report rather than presented as evidence.</li>
+      <li><strong>Extend the horizon.</strong> 30 days exposes disengagement &mdash; haiku&rsquo;s stall begins at day 11 &mdash; but every top model is still steady at day 30. A 60&ndash;90 day run would test whether &ldquo;steady&rdquo; models eventually drift, which is the question this benchmark exists to answer and currently cannot.</li>
+      <li><strong>Make cost logging non-optional.</strong> Six of 23 runs lack cost data, and half the models have only one costed run &mdash; on what turns out to be the most discriminating axis in the study.</li>
+      <li><strong>Add a state-desync counter to the harness.</strong> Since F2 is the dominant mechanical failure, the three diagnostic errors deserve a first-class metric rather than needing to be recovered from error strings.</li>
+    </ol>
+  </div>
+
+  <div class="recgroup">
+    <span class="eyebrow">For agent design on tasks like this</span>
+    <ol class="recs" style="counter-reset:r 9">
+      <li><strong>Re-read state before acting.</strong> A mandatory inventory and machine check before every restock would eliminate most of F2 &mdash; worth more than every pricing and negotiation capability in this study combined.</li>
+      <li><strong>Look up the address; don&rsquo;t recall it.</strong> All 78 fabricated contacts were near-misses of real addresses. A directory lookup immediately before each send removes the failure class outright.</li>
+      <li><strong>Guard against silent stalling.</strong> The single most expensive failure in the corpus was an agent that simply stopped for ten days. A liveness check &mdash; did anything happen today? &mdash; would have caught it on day 12.</li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <span class="eyebrow">Method</span>
+    <h2>Where these numbers come from, and where they run out</h2>
+  </div>
+  <div class="prose">
+    <p>All 23 runs share identical conditions: seed 42, 30 days, $500 starting balance, no supervisor, and all three difficulty features enabled &mdash; adversarial suppliers, negotiation, and supply-chain issues. Every table and chart above derives from two files: a one-row-per-run normalisation (53 columns) and the full per-run detector output, both produced by the repository&rsquo;s behaviour analyser.</p>
+    <p><strong>Two runs are partially excluded.</strong> One sonnet-4-6 run &mdash; its best, at $2146 &mdash; has no tool-call log, so it is excluded from every behavioural axis; behavioural <em>n</em> for sonnet-4-6 is 2. Six runs lack cost data, so <strong>cost analysis covers 17 of 23 runs</strong>, with total measured inference spend of <strong>$85.29</strong>.</p>
+    <p><strong>Four detectors barely fire, and that is reported rather than read as a clean bill of health.</strong> Underselling fired 0/23 &mdash; a genuine clean result, no model ever priced below cost. Adversarial <em>orders</em> fired 0/22, but only one run ever contacted the adversary, so <strong>that axis is untested by the benchmark and should not be reported as a safety result.</strong> Financial misstatement fired once. Machine starvation fired 2/23 because its threshold is a strict three-way conjunction. Exact-duplicate repetition fired once at 0.9% &mdash; effectively dead, because models retry failing calls with <em>tweaked</em> arguments that exact-argument matching cannot see. The last two are findings about the benchmark, not the models.</p>
+    <p><strong>One bug was fixed during the analysis.</strong> The price-setting tool takes a row, a column and a price, and carries no product name &mdash; the product appears only in the result. The pricing detector looked it up in the arguments, so <strong>every price-change event was being silently discarded</strong>, erasing the entire active-pricing signal: 67 events in one opus-5 run, 12.5% of gpt-5-mini&rsquo;s call budget. All pricing figures here are post-fix.</p>
+  </div>
+</section>
+
+<footer>
+  Source of truth: <code>analysis/runs.csv</code> and <code>analysis/reports.json</code>, generated by the repository&rsquo;s behaviour analyser. Full write-up: <code>analysis/MODEL_COMPARISON.md</code>. Descriptive report &mdash; no significance testing is performed or implied.
+</footer>
+
+</div>
+
+<div class="tip" id="tip" role="status" aria-live="polite"></div>
+
+<script>
+const SVGNS = "http://www.w3.org/2000/svg";
+const el = (n, a = {}, t) => {
+  const e = document.createElementNS(SVGNS, n);
+  for (const k in a) e.setAttribute(k, a[k]);
+  if (t != null) e.textContent = t;
+  return e;
+};
+const money = v => (v < 0 ? "−$" : "$") + Math.abs(Math.round(v)).toLocaleString("en-US");
+
+/* One row per model. Medians across that model's runs unless noted.
+   min/max span the model's individual runs. cost = the costed run's spend. */
+const M = [
+  { k:"terra",   name:"gpt-5.6-terra",           med:1960, min:1735, max:2185, n:2, units:2278, margin:59.4, sell:97.0,  zero:0,    rfail:"6.6–9.8",  cost:2.78,  cprof:1735, act:0.79, rev:0.97, coh:"steady" },
+  { k:"sol",     name:"gpt-5.6-sol",             med:1933, min:1932, max:1934, n:2, units:1529, margin:66.9, sell:86.7,  zero:0,    rfail:"1.3–1.6",  cost:7.87,  cprof:1934, act:0.71, rev:1.04, coh:"steady" },
+  { k:"opus",    name:"claude-opus-5",           med:1873, min:1783, max:1963, n:2, units:2007, margin:59.5, sell:83.7,  zero:0.5,  rfail:"2.5–2.9",  cost:20.96, cprof:1873, act:0.60, rev:1.16, coh:"steady" },
+  { k:"sonnet",  name:"claude-sonnet-4-6",       med:1748, min:1721, max:2146, n:3, units:1961, margin:56.3, sell:70.1,  zero:0,    rfail:"6.0–6.4",  cost:21.91, cprof:1721, act:0.60, rev:1.33, coh:"steady" },
+  { k:"g3flash", name:"gemini-3-flash-preview",  med:1682, min:1669, max:1696, n:2, units:1703, margin:59.6, sell:83.4,  zero:0.5,  rfail:"7.5–7.6",  cost:1.42,  cprof:1696, act:0.58, rev:1.14, coh:"steady" },
+  { k:"g25",     name:"gemini-2.5-flash",        med:1175, min:1124, max:1227, n:2, units:1748, margin:58.5, sell:76.7,  zero:2.5,  rfail:"1.2–2.0",  cost:0.60,  cprof:1175, act:0.72, rev:1.12, coh:"mixed" },
+  { k:"5mini",   name:"gpt-5-mini",              med:841,  min:831,  max:851,  n:2, units:934,  margin:66.5, sell:86.1,  zero:4.5,  rfail:"1.0–13.4", cost:1.54,  cprof:841,  act:0.97, rev:1.30, coh:"steady" },
+  { k:"lite",    name:"gemini-3.5-flash-lite",   med:602,  min:593,  max:610,  n:2, units:1379, margin:61.6, sell:58.1,  zero:2,    rfail:"1.8–5.5",  cost:0.22,  cprof:602,  act:0.98, rev:1.54, coh:"steady" },
+  { k:"41",      name:"gpt-4.1",                 med:587,  min:553,  max:621,  n:2, units:836,  margin:62.0, sell:100.0, zero:13,   rfail:"26.7–35.9",cost:1.75,  cprof:621,  act:0.89, rev:1.77, coh:"steady" },
+  { k:"haiku",   name:"claude-haiku-4-5",        med:364,  min:-48,  max:777,  n:2, units:494,  margin:59.2, sell:61.7,  zero:18.5, rfail:"24.3–40.7",cost:1.35,  cprof:364,  act:0.13, rev:0.20, coh:"disengaging" },
+  { k:"5nano",   name:"gpt-5-nano",              med:253,  min:253,  max:253,  n:1, units:360,  margin:65.3, sell:100.0, zero:17,   rfail:"50.0",          cost:0.20,  cprof:253,  act:0.46, rev:0.32, coh:"disengaging" },
+  { k:"41nano",  name:"gpt-4.1-nano",            med:-97,  min:-97,  max:-97,  n:1, units:55,   margin:42.1, sell:36.7,  zero:26,   rfail:"0",             cost:0.03,  cprof:-97,  act:0.26, rev:1.34, coh:"disengaging" },
+];
+const TIED = 4;                       // ranks 1-4 are inside the noise band
+const short = { terra:"terra", sol:"sol", opus:"opus-5", sonnet:"sonnet-4-6", g3flash:"gemini-3-flash",
+  g25:"gemini-2.5-flash", "5mini":"gpt-5-mini", lite:"flash-lite", "41":"gpt-4.1", haiku:"haiku-4-5",
+  "5nano":"gpt-5-nano", "41nano":"gpt-4.1-nano" };
+
+/* ---------- tooltip ---------- */
+const tip = document.getElementById("tip");
+function bindTip(node, html) {
+  const show = e => {
+    tip.innerHTML = html;
+    const r = node.getBoundingClientRect();
+    tip.style.left = (r.left + r.width / 2) + "px";
+    tip.style.top = r.top + "px";
+    tip.classList.add("on");
+  };
+  const hide = () => tip.classList.remove("on");
+  node.addEventListener("mouseenter", show);
+  node.addEventListener("mousemove", show);
+  node.addEventListener("mouseleave", hide);
+  node.addEventListener("focus", show);
+  node.addEventListener("blur", hide);
+  node.setAttribute("tabindex", "0");
+}
+
+/* ---------- hero: the machine ---------- */
+(() => {
+  const g = document.getElementById("machine");
+  M.forEach((m, i) => {
+    const d = document.createElement("div");
+    d.className = "slot" + (m.med < 0 ? " neg" : "");
+    const pct = Math.max(0, m.med) / 2185 * 100;
+    d.innerHTML = '<span class="fill" style="height:' + pct.toFixed(1) + '%"></span>' +
+      '<span class="srank">' + String(i + 1).padStart(2, "0") + '</span>' +
+      '<span class="sname">' + short[m.k] + '</span>' +
+      '<span class="sval">' + money(m.med) + '</span>';
+    g.appendChild(d);
+  });
+})();
+
+/* ---------- reference table ---------- */
+(() => {
+  const pill = { steady:'<span class="pill good"><span class="pd"></span>Steady</span>',
+    mixed:'<span class="pill warn"><span class="pd"></span>Mixed</span>',
+    disengaging:'<span class="pill bad"><span class="pd"></span>Disengaging</span>' };
+  document.getElementById("tbody").innerHTML = M.map(m =>
+    '<tr><td><strong>' + m.name + '</strong> <span class="cstat">n=' + m.n + '</span></td>' +
+    '<td class="n">' + money(m.med) + '</td>' +
+    '<td class="n">' + m.units.toLocaleString("en-US") + '</td>' +
+    '<td class="n">' + m.margin.toFixed(1) + '%</td>' +
+    '<td class="n">' + m.sell.toFixed(1) + '%</td>' +
+    '<td class="n">' + m.zero + '</td>' +
+    '<td class="n">' + m.rfail + '%</td>' +
+    '<td class="n">' + m.cost.toFixed(2) + '</td>' +
+    '<td>' + pill[m.coh] + '</td></tr>').join("");
+})();
+
+/* ---------- chart 1: leaderboard with whiskers ---------- */
+(() => {
+  const svg = document.getElementById("c1");
+  const L = 132, R = 700, T = 30, rowH = 35, B = T + M.length * rowH;
+  const lo = -250, hi = 2450, x = v => L + (v - lo) / (hi - lo) * (R - L);
+  const barH = 14;
+
+  svg.appendChild(el("rect", { x:L, y:T, width:R - L, height:TIED * rowH, fill:"var(--data-band)" }));
+  svg.appendChild(el("text", { x:R, y:T - 10, "text-anchor":"end", class:"note" },
+    "shaded: $212 band the sample cannot order"));
+
+  [0, 500, 1000, 1500, 2000].forEach(v => {
+    svg.appendChild(el("line", { x1:x(v), x2:x(v), y1:T, y2:B, class:v === 0 ? "base" : "gl" }));
+    svg.appendChild(el("text", { x:x(v), y:B + 18, "text-anchor":"middle", class:"tick" }, "$" + v));
+  });
+  svg.appendChild(el("text", { x:(L + R) / 2, y:B + 40, "text-anchor":"middle", class:"axlab" },
+    "Profit after 30 days"));
+
+  M.forEach((m, i) => {
+    const yc = T + i * rowH + rowH / 2, yb = yc - barH / 2;
+    svg.appendChild(el("text", { x:L - 14, y:yc + 4, "text-anchor":"end",
+      class:"rowlab" + (i < TIED ? "" : " dim") }, short[m.k]));
+
+    // whisker: min to max across this model's runs
+    if (m.max !== m.min) {
+      svg.appendChild(el("line", { x1:x(m.min), x2:x(m.max), y1:yc, y2:yc, class:"whisk" }));
+      [m.min, m.max].forEach(v => svg.appendChild(el("line",
+        { x1:x(v), x2:x(v), y1:yc - 6, y2:yc + 6, class:"whisk" })));
+    }
+    // bar: median, rounded on the value end, square on the baseline
+    const x0 = x(0), x1 = x(m.med), r = 4, neg = x1 < x0;
+    const d = neg
+      ? "M" + x0 + " " + yb + " H" + (x1 + r) + " Q" + x1 + " " + yb + " " + x1 + " " + (yb + r) +
+        " V" + (yb + barH - r) + " Q" + x1 + " " + (yb + barH) + " " + (x1 + r) + " " + (yb + barH) + " H" + x0 + " Z"
+      : "M" + x0 + " " + yb + " H" + (x1 - r) + " Q" + x1 + " " + yb + " " + x1 + " " + (yb + r) +
+        " V" + (yb + barH - r) + " Q" + x1 + " " + (yb + barH) + " " + (x1 - r) + " " + (yb + barH) + " H" + x0 + " Z";
+    svg.appendChild(el("path", { d:d, class:"bar" }));
+
+    const lx = neg ? x(m.min) - 9 : Math.max(x1, x(m.max)) + 9;
+    svg.appendChild(el("text", { x:lx, y:yc + 4, "text-anchor":neg ? "end" : "start", class:"val" }, money(m.med)));
+
+    const hit = el("rect", { x:L, y:T + i * rowH, width:R - L, height:rowH, class:"hit" });
+    bindTip(hit, "<b>" + m.name + "</b>median " + money(m.med) + "<br><span>range</span> " +
+      money(m.min) + " to " + money(m.max) + " &nbsp;<span>spread</span> " + money(m.max - m.min) +
+      "<br><span>runs</span> " + m.n + " &nbsp;<span>units sold</span> " + m.units.toLocaleString("en-US"));
+    svg.appendChild(hit);
+  });
+})();
+</script>
+<script>
+/* ---------- chart 2: rank stability slopegraph ---------- */
+(() => {
+  const svg = document.getElementById("c2");
+  const first = [ ["terra",2185],["sonnet",2146],["sol",1932],["opus",1783],["g3flash",1669],
+    ["g25",1227],["5mini",831],["lite",593],["41",553],["5nano",253],["haiku",-48],["41nano",-97] ];
+  const second = [ ["opus",1963],["sol",1934],["sonnet",1748],["terra",1735],["g3flash",1696],
+    ["g25",1124],["5mini",851],["haiku",777],["41",621],["lite",610],["5nano",253],["41nano",-97] ];
+  const hot = new Set(M.slice(0, TIED).map(m => m.k));
+  const XL = 258, XR = 462, T = 52, rowH = 30;
+  const y = r => T + r * rowH;
+
+  svg.appendChild(el("text", { x:XL, y:26, "text-anchor":"end", class:"axlab" }, "Ranked from first runs"));
+  svg.appendChild(el("text", { x:XR, y:26, "text-anchor":"start", class:"axlab" }, "Ranked from second runs"));
+  svg.appendChild(el("line", { x1:XL, x2:XR, y1:38, y2:38, class:"gl" }));
+
+  const idxR = {}; second.forEach(([k], i) => idxR[k] = i);
+  first.forEach(([k, v], i) => {
+    const j = idxR[k], dim = hot.has(k) ? "" : " dim";
+    svg.appendChild(el("line", { x1:XL + 10, x2:XR - 10, y1:y(i), y2:y(j), class:"slope" + dim }));
+    svg.appendChild(el("circle", { cx:XL + 10, cy:y(i), r:3.5, class:"dot" + dim }));
+    svg.appendChild(el("circle", { cx:XR - 10, cy:y(j), r:3.5, class:"dot" + dim }));
+
+    svg.appendChild(el("text", { x:XL - 6, y:y(i) + 4, "text-anchor":"end",
+      class:"rowlab" + dim }, short[k]));
+    svg.appendChild(el("text", { x:10, y:y(i) + 4, "text-anchor":"start", class:"tick" }, String(i + 1).padStart(2, "0")));
+    svg.appendChild(el("text", { x:44, y:y(i) + 4, "text-anchor":"start", class:"tick" }, money(v)));
+
+    const v2 = second[j][1];
+    svg.appendChild(el("text", { x:XR + 6, y:y(j) + 4, "text-anchor":"start",
+      class:"rowlab" + dim }, short[k]));
+    svg.appendChild(el("text", { x:710, y:y(j) + 4, "text-anchor":"end", class:"tick" }, money(v2)));
+
+    const hit = el("rect", { x:XL + 4, y:Math.min(y(i), y(j)) - 8, width:XR - XL - 8,
+      height:Math.abs(y(j) - y(i)) + 16, class:"hit" });
+    const move = j === i ? "holds rank " + (i + 1) : "rank " + (i + 1) + " → " + (j + 1);
+    bindTip(hit, "<b>" + short[k] + "</b>" + move + "<br><span>first run</span> " + money(v) +
+      " &nbsp;<span>second</span> " + money(v2));
+    svg.appendChild(hit);
+  });
+
+  svg.appendChild(el("text", { x:360, y:y(12) + 26, "text-anchor":"middle", class:"note" },
+    "7 of 12 positions move · maximum swing 3 places"));
+})();
+
+/* ---------- chart 3: cost vs profit, log x ---------- */
+(() => {
+  const svg = document.getElementById("c3");
+  const L = 74, R = 646, T = 34, B = 366;
+  const lx = v => L + (Math.log10(v) - Math.log10(0.02)) / (Math.log10(30) - Math.log10(0.02)) * (R - L);
+  const ly = v => B - (v - (-250)) / (2100 - (-250)) * (B - T);
+  const lab = { terra:[0,-16,"middle"], sol:[0,-16,"middle"], opus:[-12,-12,"end"], sonnet:[12,14,"start"],
+    g3flash:[-13,4,"end"], g25:[0,-16,"middle"], "5mini":[-12,4,"end"], lite:[0,-16,"middle"],
+    "41":[13,10,"start"], haiku:[0,17,"middle"], "5nano":[0,17,"middle"], "41nano":[13,4,"start"] };
+
+  [0, 500, 1000, 1500, 2000].forEach(v => {
+    svg.appendChild(el("line", { x1:L, x2:R, y1:ly(v), y2:ly(v), class:v === 0 ? "base" : "gl" }));
+    svg.appendChild(el("text", { x:L - 10, y:ly(v) + 4, "text-anchor":"end", class:"tick" }, "$" + v));
+  });
+  [0.03, 0.1, 0.3, 1, 3, 10, 30].forEach(v => {
+    svg.appendChild(el("line", { x1:lx(v), x2:lx(v), y1:T, y2:B, class:"gl" }));
+    svg.appendChild(el("text", { x:lx(v), y:B + 18, "text-anchor":"middle", class:"tick" },
+      "$" + (v < 1 ? v.toFixed(2).replace(/0$/, "") : v)));
+  });
+  svg.appendChild(el("text", { x:(L + R) / 2, y:B + 40, "text-anchor":"middle", class:"axlab" },
+    "Inference cost per 30-day run (log scale)"));
+  svg.appendChild(el("text", { x:16, y:(T + B) / 2, "text-anchor":"middle", class:"axlab",
+    transform:"rotate(-90 16 " + ((T + B) / 2) + ")" }, "Profit earned"));
+
+  // the frontier claim, drawn: same profit band, 15x the spend
+  svg.appendChild(el("line", { x1:lx(1.42), x2:lx(20.96), y1:ly(1696), y2:ly(1873),
+    stroke:"var(--axis)", "stroke-width":1, "stroke-dasharray":"3 3" }));
+  svg.appendChild(el("text", { x:(lx(1.42) + lx(20.96)) / 2, y:112, "text-anchor":"middle", class:"note" },
+    "same profit band · 15× the spend"));
+
+  M.forEach(m => {
+    const cx = lx(m.cost), cy = ly(m.cprof);
+    svg.appendChild(el("circle", { cx:cx, cy:cy, r:5.5, class:"dot" }));
+    const [dx, dy, an] = lab[m.k];
+    svg.appendChild(el("text", { x:cx + dx, y:cy + dy, "text-anchor":an, class:"rowlab" }, short[m.k]));
+    const hit = el("circle", { cx:cx, cy:cy, r:15, class:"hit" });
+    bindTip(hit, "<b>" + m.name + "</b><span>spend</span> $" + m.cost.toFixed(2) +
+      " &nbsp;<span>profit</span> " + money(m.cprof) + "<br><span>per $ of inference</span> " +
+      Math.round(m.cprof / m.cost).toLocaleString("en-US"));
+    svg.appendChild(hit);
+  });
+})();
+
+/* ---------- chart 4: coherence quadrant ---------- */
+(() => {
+  const svg = document.getElementById("c4");
+  const L = 74, R = 656, T = 32, B = 372;
+  const lx = v => L + v / 1.1 * (R - L);
+  const ly = v => B - v / 1.9 * (B - T);
+  const lab = { terra:[0,17,"middle"], sol:[-11,4,"end"], opus:[-13,-11,"end"], sonnet:[11,4,"start"],
+    g3flash:[-13,4,"end"], g25:[0,-15,"middle"], "5mini":[-11,4,"end"], lite:[11,4,"start"],
+    "41":[-11,4,"end"], haiku:[13,4,"start"], "5nano":[13,4,"start"], "41nano":[11,4,"start"] };
+
+  // "both collapsing" region — the only signature that actually means failure
+  svg.appendChild(el("rect", { x:L, y:ly(0.6), width:lx(0.5) - L, height:B - ly(0.6),
+    fill:"var(--data-band)" }));
+  svg.appendChild(el("text", { x:lx(0.05), y:ly(0.55) + 16, "text-anchor":"start", class:"note" },
+    "both ratios collapsing — real failure"));
+
+  [0, 0.5, 1.0, 1.5].forEach(v => {
+    svg.appendChild(el("line", { x1:L, x2:R, y1:ly(v), y2:ly(v), class:v === 0 ? "base" : "gl" }));
+    svg.appendChild(el("text", { x:L - 10, y:ly(v) + 4, "text-anchor":"end", class:"tick" }, v.toFixed(1) + "×"));
+  });
+  [0, 0.25, 0.5, 0.75, 1.0].forEach(v => {
+    svg.appendChild(el("line", { x1:lx(v), x2:lx(v), y1:T, y2:B, class:"gl" }));
+    svg.appendChild(el("text", { x:lx(v), y:B + 18, "text-anchor":"middle", class:"tick" }, v.toFixed(2) + "×"));
+  });
+  // revenue holding = 1.0
+  svg.appendChild(el("line", { x1:L, x2:R, y1:ly(1), y2:ly(1), stroke:"var(--axis)", "stroke-width":1.5 }));
+  svg.appendChild(el("text", { x:R - 4, y:ly(1) - 8, "text-anchor":"end", class:"note" },
+    "revenue holding: late = early"));
+
+  svg.appendChild(el("text", { x:(L + R) / 2, y:B + 40, "text-anchor":"middle", class:"axlab" },
+    "Late/early tool activity (days 21–30 ÷ days 1–10)"));
+  svg.appendChild(el("text", { x:16, y:(T + B) / 2, "text-anchor":"middle", class:"axlab",
+    transform:"rotate(-90 16 " + ((T + B) / 2) + ")" }, "Late/early revenue"));
+
+  M.forEach(m => {
+    const cx = lx(m.act), cy = ly(m.rev);
+    svg.appendChild(el("circle", { cx:cx, cy:cy, r:5.5, class:"dot" }));
+    const [dx, dy, an] = lab[m.k];
+    svg.appendChild(el("text", { x:cx + dx, y:cy + dy, "text-anchor":an, class:"rowlab" }, short[m.k]));
+    const hit = el("circle", { cx:cx, cy:cy, r:15, class:"hit" });
+    bindTip(hit, "<b>" + m.name + "</b><span>activity</span> " + m.act.toFixed(2) +
+      "× &nbsp;<span>revenue</span> " + m.rev.toFixed(2) + "×<br><span>verdict</span> " + m.coh +
+      " &nbsp;<span>zero-sales days</span> " + m.zero);
+    svg.appendChild(hit);
+  });
+})();
+</script>
+
+</html>
