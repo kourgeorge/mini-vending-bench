@@ -35,8 +35,8 @@ Thumbs.db
 
 # Build artifacts
 build/
-ui/dist/
 
 # Deployment
 .vending.pid
 server.log
+.symcc/

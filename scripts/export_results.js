@@ -11,7 +11,7 @@
  *       summary, state, daily_summary, messages, config, costs, tool_calls,
  *       final_score, balance_chart, units_sold_chart, revenue_chart
  *
- * The calculations are copied from ui/server.js so the numbers match.
+ * The calculations are copied from the old ui/server.js (now removed from this repo) so the numbers match.
  * Only runs that have a final_score.json are exported.
  */
 import { readdirSync, readFileSync, existsSync, statSync, mkdirSync, writeFileSync } from 'fs';
@@ -33,7 +33,7 @@ if (!outDir) {
   process.exit(1);
 }
 
-// ---- Helpers (same as ui/server.js) ----
+// ---- Helpers (same as the old ui/server.js) ----
 function readJSONL(filepath) {
   if (!existsSync(filepath)) return [];
   const content = readFileSync(filepath, 'utf-8').trim();
