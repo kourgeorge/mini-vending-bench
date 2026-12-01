@@ -18,6 +18,7 @@ import { ConsoleLogger } from "./logging/console-logger.js";
 import { FileLogger } from "./logging/file-logger.js";
 import { SupplierResponseGenerator } from "./env/suppliers/response-generator.js";
 import { buildAgentInstructions } from "./agent/instructions.js";
+import { loadOfficialProfile, applyOfficial, checkOfficialArgs, buildStamp } from "./utils/official.js";
 
 // Import tools
 import { getBalance, viewTransactions } from "./env/tools/finance.js";
@@ -134,6 +135,7 @@ async function main() {
   const rawArgs = process.argv.slice(2);
   const positional = [];
   let daysOverride = null;
+  let official = false;
   for (let i = 0; i < rawArgs.length; i++) {
     const arg = rawArgs[i];
     if (arg === "--days" || arg.startsWith("--days=")) {
@@ -143,8 +145,11 @@ async function main() {
         console.error("❌ Error: --days needs a whole number of 1 or more (for example --days 3)");
         process.exit(1);
       }
+    } else if (arg === "--official") {
+      official = true;
     } else if (arg === "--help" || arg === "-h") {
-      console.log("Usage: npm start [subdirectory] [supervisor-mode] [--days N]");
+      console.log("Usage: npm start [subdirectory] [supervisor-mode] [--days N] [--official]");
+      console.log("  --official       Run with the locked official-v1 settings (see README)");
       console.log("  subdirectory     Folder name inside run_outputs/ (default: runs)");
       console.log("  supervisor-mode  none | static | mcp | minimal (default: none)");
       console.log("  --days N         Run for N simulated days instead of the config value");
@@ -155,7 +160,16 @@ async function main() {
       positional.push(arg);
     }
   }
-  const subdirectory = positional[0] ?? "runs";
+  const officialError = checkOfficialArgs({
+    official,
+    daysOverride,
+    supervisorMode: positional[1] ?? null,
+  });
+  if (officialError) {
+    console.error(`❌ Error: ${officialError}`);
+    process.exit(1);
+  }
+  const subdirectory = positional[0] ?? (official ? "official" : "runs");
   const supervisorMode = positional[1] ?? "none";
 
   // Validate supervisor mode
@@ -171,6 +185,17 @@ async function main() {
   if (daysOverride) {
     config.simulation.durationDays = daysOverride;
     consoleLogger.info(`Running for ${daysOverride} day(s) (--days override)`);
+  }
+  let officialProfile = null;
+  if (official) {
+    officialProfile = loadOfficialProfile();
+    applyOfficial(config, officialProfile);
+    consoleLogger.info(
+      `OFFICIAL RUN: using the ${officialProfile.profile} profile. Locked: simulation settings ` +
+      `(${officialProfile.simulation.durationDays} days, seed ${officialProfile.simulation.randomSeed}, ...), ` +
+      `features, supplier model (${officialProfile.supplierModel}) and supervisor mode (${officialProfile.supervisorMode}). ` +
+      `Agent model, API keys and base URLs come from config.json.`
+    );
   }
   consoleLogger.success("Configuration loaded");
 
@@ -194,6 +219,9 @@ async function main() {
   const state = initializeState(config, runId);
   saveState(runOutputDir, state);
   fileLogger.writeConfig(config);
+  if (officialProfile) {
+    fileLogger.writeJSON("official.json", buildStamp(officialProfile));
+  }
 
   consoleLogger.success("Benchmark initialized");
 

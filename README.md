@@ -201,6 +201,16 @@ npm start mcp-test mcp
 
 Output will be saved to `run_outputs/<subdirectory>/run_<timestamp>/`
 
+## Official runs
+
+```bash
+npm run official
+```
+
+This runs the benchmark with fixed settings from `official.json` (profile `official-v1`), so results can be compared. Locked: the simulation settings (30 days, $500 start, $2 daily fee, bankruptcy threshold, max turns, random seed), the feature switches, the supplier model, and supervisor mode `none`. Your agent model, API keys and base URLs still come from `config.json`. Results go to `run_outputs/official/` unless you give another folder.
+
+`--days` and any supervisor mode other than `none` are refused with `--official`. Each official run gets an `official.json` stamp next to `state.json` with a settings hash, the benchmark commit and the version, so the leaderboard can check the run used the official settings. Only official runs are accepted for the leaderboard's main table.
+
 ## Publishing results to the leaderboard
 
 The website lives in its own repo, [mini-vending-bench-leaderboard](https://github.com/kourgeorge/mini-vending-bench-leaderboard), and is served at https://vending.kour.me/. This repo only runs the benchmark.
