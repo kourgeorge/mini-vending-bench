@@ -12,6 +12,7 @@
     "setup": "node scripts/setup.js",
     "demo": "node src/index.js demo none --days 3",
     "analyze": "node scripts/analyze_behavior.js",
+    "submit": "node scripts/submit.js",
     "analyze:all": "node scripts/analyze_behavior.js --all"
   },
   "keywords": [

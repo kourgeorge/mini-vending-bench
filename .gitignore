@@ -11,6 +11,7 @@ config.json
 
 # Run outputs
 run_outputs/
+submissions-out/
 
 # Logs
 *.log

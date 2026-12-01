@@ -211,6 +211,17 @@ This runs the benchmark with fixed settings from `official.json` (profile `offic
 
 `--days` and any supervisor mode other than `none` are refused with `--official`. Each official run gets an `official.json` stamp next to `state.json` with a settings hash, the benchmark commit and the version, so the leaderboard can check the run used the official settings. Only official runs are accepted for the leaderboard's main table.
 
+## Submit your results
+
+```bash
+npm run submit
+# or: npm run submit -- run_outputs/official/<run> --name "Your Name" --out ./submissions-out --no-pr
+```
+
+This takes your latest finished run (it prefers `run_outputs/official/`) and packs it into one file, `submissions-out/submission-<model>-<runId>.json`. It checks that the run finished and has all its files. API keys, tokens and base URLs are removed, and the file is scanned for secrets before it is written (if one is found, nothing is written).
+
+If you have the GitHub CLI (`gh`) installed and logged in, it asks (y/n) whether to fork the leaderboard repo and open a pull request for you. Nothing is sent unless you answer `y`. Otherwise, upload the file at https://github.com/kourgeorge/mini-vending-bench-leaderboard/upload/main/submissions and open a pull request. Runs made without `npm run official` are still accepted, but are listed as custom runs, not in the main table.
+
 ## Publishing results to the leaderboard
 
 The website lives in its own repo, [mini-vending-bench-leaderboard](https://github.com/kourgeorge/mini-vending-bench-leaderboard), and is served at https://vending.kour.me/. This repo only runs the benchmark.
